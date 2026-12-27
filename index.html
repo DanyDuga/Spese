@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spese</title>
+<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Spese">
+<meta name="theme-color" content="#bfe3ee" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#14333f" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icona-180.png"><link rel="icon" href="icona-512.png">
+<style>@font-face{font-family:Overpass;font-weight:100 900;font-display:swap;src:url(overpass.woff2) format("woff2")}</style>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#eef3ec);--soft:light-dark(#4c5f69,#a9bcc4);--sea:light-dark(#bfe3ee,#14333f);--line:light-dark(#d8d9c8,#2a414c);--field:light-dark(#fff,#142a35);--hot:light-dark(#d6127e,#ff6db5);--onhot:light-dark(#fff,#2a0418)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Overpass,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.b{padding:20px max(16px,calc((100vw - 620px)/2))}h1,h2,p{margin:0}h1{font-size:32px;font-weight:800;line-height:1.05}h2{font-size:23px;font-weight:800;line-height:1.15}
+button,input{font:inherit;color:inherit}button{min-height:46px;padding:8px 15px;border:1.5px solid var(--ink);border-radius:8px;background:transparent;font-weight:600;cursor:pointer}
+button.go{background:var(--hot);border-color:var(--hot);color:var(--onhot)}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+input{width:100%;min-height:48px;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--field)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}.r{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.soft{color:var(--soft);font-size:15px}label{font-weight:600;font-size:15px}[hidden]{display:none!important}button:disabled{opacity:.35;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#top{background:var(--sea)}#top form{display:grid;gap:16px;margin-top:14px}#imp{font-size:44px;font-weight:800;min-height:76px;text-align:end;padding-right:52px}.eu{position:relative}.eu::after{content:"€";position:absolute;right:16px;bottom:12px;font-size:34px;font-weight:800}
+#cats button{border-radius:24px;border-color:color-mix(in srgb,var(--ink) 45%,transparent)}.two{display:grid;grid-template-columns:1fr 150px;gap:10px}#salva{flex:1;min-height:56px;font-size:19px}#err{color:var(--hot);font-weight:700}
+</style>
+<style>#home{background:var(--hot);color:var(--onhot);font-weight:600}</style>
+<div id="home" class="b" hidden>Prima di usarla: tocca Condividi, poi «Aggiungi alla schermata Home», e aprila sempre da quell'icona. Le spese scritte qui in Safari non passano nell'app.</div>
+<header id="top" class="b"><h1 id="tit">Quanto hai speso?</h1>
+<form id="f" novalidate><label class="eu"><span hidden>Importo in euro</span><input id="imp" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Importo in euro"></label>
+<div class="r" id="cats" role="group" aria-label="Categoria"></div>
+<div id="nuova" hidden style="display:grid;gap:8px"><label>Nome della categoria<input id="ncat" autocomplete="off"></label><div class="r" id="nf"><button type="button" data-f="mese" aria-pressed="true">Spesa mensile</button><button type="button" data-f="anno" aria-pressed="false">Spesa annuale</button></div></div>
+<div class="two"><label>Nota<input id="nota" autocomplete="off" placeholder="facoltativa"></label><label>Data<input id="data" type="date"></label></div>
+<p id="err" role="alert" hidden></p>
+<div class="r"><button class="go" id="salva" type="submit">Salva la spesa</button><button type="button" id="del" hidden>Elimina</button><button type="button" id="ann" hidden>Annulla</button></div></form></header>
+
+<section class="b" id="inv" style="border-bottom:1px solid var(--line)"><h2 id="itit">Da portare sul computer</h2><p id="itx" class="soft" role="status" style="margin:4px 0 12px">Carico le spese…</p>
+<div class="r" id="ib"><button class="go" id="file" hidden>Invia al computer</button><button id="copia">Copia il codice</button></div>
+<div id="conf" hidden style="margin-top:14px"><p style="margin-bottom:10px">Sul computer apri il messaggio, copia il codice, poi nel piano premi «Importa dal telefono» e incollalo. Quando hai finito:</p><button class="go" id="fatto">Importate, segnale come trasferite</button></div></section>
+
+<style>
+#lista{list-style:none;margin:8px 0 0;padding:0}#lista button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;text-align:start;font-weight:400}#lista b{font-size:17px}#lista .soft:last-child{text-align:end}#mesi{justify-content:space-between}#mesi button{min-width:48px;padding:8px}
+</style>
+<section class="b"><div class="r" id="mesi"><button id="pre" aria-label="Mese precedente">‹</button><div style="text-align:center"><h2 id="mt"></h2><span id="ms" class="soft"></span></div><button id="suc" aria-label="Mese successivo">›</button></div><ul id="lista"></ul></section>
+<style>#toast{position:fixed;inset:auto 12px 14px;max-width:560px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;justify-content:space-between;flex-wrap:nowrap;z-index:9}#toast button{border-color:var(--bg)}</style>
+<div id="toast" class="r" role="status" hidden><span></span><button>Annulla</button></div>
+<script>
+// Le spese stanno solo in questo telefono (localStorage). Nessun dato viene inviato in rete.
+{
+const KEY = 'spese-telefono-v1', INIZIO = {"categorie/mangiare": {"nome": "Mangiare", "freq": "mese", "ord": 1}, "categorie/luce": {"nome": "Bolletta luce", "freq": "mese", "ord": 2}, "categorie/varie-casa": {"nome": "Varie casa", "freq": "mese", "ord": 3}, "categorie/internet": {"nome": "Canone internet", "freq": "mese", "ord": 4}, "categorie/giochi": {"nome": "Giochi", "freq": "mese", "ord": 5}, "categorie/uscite": {"nome": "Uscite", "freq": "mese", "ord": 6}, "categorie/benzina": {"nome": "Benzina", "freq": "mese", "ord": 7}, "categorie/abbigliamento": {"nome": "Abbigliamento", "freq": "anno", "ord": 8}, "categorie/sport": {"nome": "Sport", "freq": "anno", "ord": 9}, "categorie/vacanze": {"nome": "Vacanze", "freq": "anno", "ord": 10}, "categorie/tari": {"nome": "Tari", "freq": "anno", "ord": 11}, "categorie/extra": {"nome": "Spese extra", "freq": "anno", "ord": 12}, "categorie/condominio": {"nome": "Spese condominio", "freq": "anno", "ord": 13}, "categorie/regali": {"nome": "Regali", "freq": "anno", "ord": 14}, "categorie/salute": {"nome": "Salute", "freq": "anno", "ord": 15}, "categorie/varie": {"nome": "Varie", "freq": "anno", "ord": 16}}, ascolto = [];
+const leggi = () => { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : { ...INIZIO }; };
+const snap = k => { const d = leggi(); return { metadata: { fromCache: false }, docs: Object.keys(d).filter(p => p.startsWith(k + '/')).map(p => ({ id: p.slice(k.length + 1), data: () => d[p] })) }; };
+const scrivi = (p, v) => { const d = leggi(); if (v) d[p] = v; else delete d[p]; localStorage.setItem(KEY, JSON.stringify(d)); ascolto.forEach(a => p.startsWith(a[0] + '/') && a[1](snap(a[0]))); };
+window.archivio = { collection: k => ({ get: async () => snap(k), onSnapshot: f => { ascolto.push([k, f]); f(snap(k)); } }), doc: p => ({ set: async v => scrivi(p, v), delete: async () => scrivi(p) }) };
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+navigator.storage?.persist?.().catch(() => {});
+if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) document.getElementById('home').hidden = false;
+</script>
+<script>
+{
+const $ = i => document.getElementById(i), h = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
+const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const eu = n => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('it-IT', { minimumFractionDigits: Number.isInteger(+n) ? 0 : 2, maximumFractionDigits: 2, useGrouping: 'always' }) + ' €';
+const r2 = n => Math.round(n * 100) / 100, tot = l => r2(l.reduce((s, x) => s + x.importo, 0)), quante = n => n === 1 ? '1 spesa' : n + ' spese';
+const oggi = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function num(s) { s = String(s).replace(/[€\s]/g, ''); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); return /^\d*\.?\d+$/.test(s) ? r2(+s) : NaN; }
+let db = null, S = null, C = null, cat = '', freq = 'mese', mod = null, toccata = false, mese = oggi().slice(0, 7), coda = Promise.resolve(), attese = 0, copiate = null;
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+let tt; function toast(t, fn) { const b = $('toast'); b.children[0].textContent = t; b.children[1].hidden = !fn; b.children[1].onclick = () => { b.hidden = true; fn(); }; b.hidden = false; clearTimeout(tt); tt = setTimeout(() => b.hidden = true, 7000); }
+const list = s => s.docs.map(d => ({ ...d.data(), id: d.id }));
+function scrivi(ops, msg, undo) { // ops: [collezione, id, dati|null]
+  const di = c => c === 'spese' ? S : C, prima = ops.map(([c, id]) => [c, id, di(c).find(x => x.id === id) || null]);
+  for (const [c, id, d] of ops) { const l = di(c).filter(x => x.id !== id); if (d) l.push({ ...d, id }); c === 'spese' ? S = l : C = l; }
+  disegna(); attese++;
+  coda = coda.then(async () => { for (const [c, id, d] of ops) { const r = db.doc(c + '/' + id); if (d) { const { id: _, ...x } = d; await r.set(JSON.parse(JSON.stringify(x))); } else await r.delete(); } })
+    .then(() => { if (msg) toast(msg, undo && (() => scrivi(prima, 'Annullato'))); }, async () => { toast('Non salvata: il telefono ha rifiutato la scrittura.'); try { S = list(await db.collection('spese').get()); C = list(await db.collection('categorie').get()); } catch { for (const [c, id, d] of prima) { const l = di(c).filter(x => x.id !== id); if (d) l.push(d); c === 'spese' ? S = l : C = l; } } disegna(); })
+    .finally(() => attese--);
+}
+function disegna() {
+  if (!C || !S) return;
+  const uso = {}; S.forEach(x => uso[x.cat] = (uso[x.cat] || 0) + 1);
+  $('cats').innerHTML = [...C].sort((a, b) => (uso[b.id] || 0) - (uso[a.id] || 0) || a.ord - b.ord).map(c => `<button type="button" data-c="${h(c.id)}" aria-pressed="${cat === c.id}">${h(c.nome)}</button>`).join('') + `<button type="button" data-c="+" aria-pressed="${cat === '+'}">+ Nuova</button>`;
+  $('nuova').hidden = cat !== '+'; for (const b of $('nf').children) b.setAttribute('aria-pressed', b.dataset.f === freq);
+  $('tit').textContent = mod ? 'Modifica la spesa' : 'Quanto hai speso?'; $('salva').textContent = mod ? 'Salva la modifica' : 'Salva la spesa'; $('del').hidden = $('ann').hidden = !mod;
+  const da = S.filter(x => !x.esp);
+  $('itx').textContent = da.length ? `${quante(da.length)}, ${eu(tot(da))}` : S.length ? 'Tutte le spese sono già trasferite.' : 'Le spese che registri compariranno qui.';
+  $('ib').hidden = !S.length; $('copia').textContent = da.length ? 'Copia il codice' : 'Copia di nuovo tutte'; if (!copiate) $('conf').hidden = true;
+  const l = S.filter(x => x.data.startsWith(mese)).sort((a, b) => b.data.localeCompare(a.data) || (b.ord || 0) - (a.ord || 0)), [y, m] = mese.split('-');
+  $('mt').textContent = MESI[m - 1] + ' ' + y; $('ms').textContent = `${quante(l.length)}, ${eu(tot(l))}`; $('suc').disabled = mese >= oggi().slice(0, 7) && !S.some(x => x.data.slice(0, 7) > mese);
+  $('lista').innerHTML = l.map(x => `<li><button data-s="${h(x.id)}"><b>${h(x.nota || nome(x))}</b><b>${eu(x.importo)}</b><span class="soft">${+x.data.slice(8)} ${MESI[x.data.slice(5, 7) - 1]}${x.nota ? ' · ' + h(nome(x)) : ''}</span><span class="soft">${x.esp ? 'trasferita' : ''}</span></button>`).join('') || '<li class="soft" style="padding:12px 0">Nessuna spesa in questo mese.</li>';
+}
+const nome = x => (C.find(c => c.id === x.cat) || {}).nome || x.catNome || 'Senza categoria';
+function vuota() { mod = null; cat = ''; toccata = false; for (const i of ['imp', 'nota', 'ncat']) $(i).value = ''; $('data').value = oggi(); $('err').hidden = true; }
+const errore = (t, i) => { $('err').textContent = t; $('err').hidden = false; if (i) $(i).focus(); };
+
+$('f').addEventListener('submit', e => {
+  e.preventDefault(); if (!db || !S || !C) return errore('I dati non sono ancora caricati: attendi un momento.');
+  const n = num($('imp').value), d = toccata || mod ? $('data').value : oggi(); if (!n) return errore('Scrivi quanto hai speso, per esempio 12,50.', 'imp');
+  if (!cat) return errore('Scegli una categoria.'); if (!/^20\d\d-\d\d-\d\d$/.test(d)) return errore('Scegli la data.', 'data');
+  const ops = []; let c = C.find(x => x.id === cat);
+  if (cat === '+') { const t = $('ncat').value.trim(); if (!t) return errore('Scrivi il nome della categoria.', 'ncat'); c = C.find(x => x.nome.toLowerCase() === t.toLowerCase()); if (!c) { c = { id: uid('n'), nome: t, freq, ord: Date.now() }; ops.push(['categorie', c.id, c]); } }
+  const old = mod && S.find(x => x.id === mod), id = mod || uid('t'); c ??= { id: cat, nome: old?.catNome, freq: old?.freq };
+  ops.push(['spese', id, { ord: Date.now(), ...old, data: d, importo: n, cat: c.id, catNome: c.nome || '', freq: c.freq || 'mese', nota: $('nota').value.trim(), mod: Date.now(), esp: null }]);
+  mese = d.slice(0, 7); copiate = null; vuota(); scrivi(ops, `${eu(n)} in «${c.nome}» salvati`, true); document.activeElement.blur(); scrollTo({ top: 0 });
+});
+$('data').addEventListener('input', () => toccata = true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !toccata && !mod) $('data').value = oggi(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.c) { cat = b.dataset.c; $('err').hidden = true; disegna(); if (cat === '+') $('ncat').focus(); }
+  if (b.dataset.f) { freq = b.dataset.f; disegna(); }
+  if (b.dataset.s) { const x = S.find(q => q.id === b.dataset.s); if (!x) return; vuota(); mod = x.id; cat = x.cat; $('imp').value = String(x.importo).replace('.', ','); $('nota').value = x.nota || ''; $('data').value = x.data; disegna(); scrollTo({ top: 0 }); }
+  if (b.id === 'ann') { vuota(); disegna(); }
+  if (b.id === 'del') { const x = S.find(q => q.id === mod); vuota(); if (x) scrivi([['spese', x.id, null]], x.esp ? 'Eliminata qui: toglila anche sul computer' : 'Spesa eliminata', true); }
+  if (b.id === 'pre' || b.id === 'suc') { let [y, m] = mese.split('-').map(Number); m += b.id === 'pre' ? -1 : 1; if (!m) { m = 12; y--; } if (m > 12) { m = 1; y++; } mese = y + '-' + String(m).padStart(2, '0'); disegna(); }
+  if (b.id === 'copia') { const l = scelte(); navigator.clipboard.writeText(codice(l)).then(() => pronte(l, 'Codice copiato'), () => toast('Il telefono non ha permesso la copia: usa «Invia al computer».')); }
+  if (b.id === 'fatto') { const ids = copiate || []; copiate = null; $('conf').hidden = true; const ora = Date.now(), ops = S.filter(x => ids.some(i => i.id === x.id && i.mod === x.mod) && !x.esp).map(x => ['spese', x.id, { ...x, esp: ora }]); ops.length ? scrivi(ops, `${quante(ops.length)} segnate come trasferite`, true) : toast('Fatto.'); }
+});
+const scelte = () => { const da = S.filter(x => !x.esp); return da.length ? da : S; };
+// Codice: base64 tra due segni, così email e chat non lo rovinano andando a capo.
+function codice(l) {
+  const j = JSON.stringify(l.map(x => ({ i: x.id, d: x.data, e: x.importo, c: x.cat, n: nome(x), f: x.freq || 'mese', t: x.nota || '', m: x.mod || x.ord || 0 })));
+  let b = ''; for (const c of new TextEncoder().encode(j)) b += String.fromCharCode(c);
+  return `Spese dal telefono: ${quante(l.length)}, ${eu(tot(l))}\n[SPESE1:${btoa(b)}:FINE]`;
+}
+function pronte(l, t) { copiate = l.map(x => ({ id: x.id, mod: x.mod })); $('conf').hidden = false; toast(`${t}: ${quante(l.length)}`); }
+
+const boot = async () => {
+  const no = t => $('itx').textContent = t, lento = setTimeout(() => { if (!S || !C) no('Non riesco a leggere le spese salvate.'); }, 10000);
+  db = archivio;
+  const via = (k, f) => db.collection(k).onSnapshot(s => { if (attese || (s.metadata.fromCache && !s.docs.length)) return; f(list(s)); if (S && C) clearTimeout(lento); disegna(); }, () => no('Non riesco a leggere le spese. Ricarica la pagina.'));
+  via('categorie', l => C = l); via('spese', l => S = l);
+  if (navigator.share) { $('file').hidden = false; $('file').onclick = () => { const l = scelte(); navigator.share({ title: 'Spese dal telefono', text: codice(l) }).then(() => pronte(l, 'Codice inviato'), e => { if (e.name !== 'AbortError') toast('Invio non riuscito: usa «Copia il codice».'); }); }; }
+};
+const hot = null; hot?.snapshot(() => ({ v: ['imp', 'nota', 'ncat', 'data'].map(i => $(i).value), cat, freq, mod, toccata, mese }));
+const start = d => { $('data').value = oggi(); if (d?.v) { ['imp', 'nota', 'ncat', 'data'].forEach((i, k) => $(i).value = d.v[k]); ({ cat, freq, mod, toccata, mese } = d); if (!toccata && !mod) $('data').value = oggi(); } boot().catch(() => { $('itx').textContent = 'Non riesco a leggere le spese. Ricarica la pagina.'; }); };
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script></body></html>
