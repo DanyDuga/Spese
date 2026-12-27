@@ -26,7 +26,7 @@ input{width:100%;min-height:48px;padding:8px 12px;border:1.5px solid var(--line)
 <header id="top" class="b"><h1 id="tit">Quanto hai speso?</h1>
 <form id="f" novalidate><label class="eu"><span hidden>Importo in euro</span><input id="imp" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Importo in euro"></label>
 <div class="r" id="cats" role="group" aria-label="Categoria"></div>
-<div id="nuova" hidden style="display:grid;gap:8px"><label>Nome della categoria<input id="ncat" autocomplete="off"></label><div class="r" id="nf"><button type="button" data-f="mese" aria-pressed="true">Spesa mensile</button><button type="button" data-f="anno" aria-pressed="false">Spesa annuale</button></div></div>
+<div id="nuova" hidden style="display:grid;gap:8px"><label><span id="nl">Nome della categoria</span><input id="ncat" autocomplete="off"></label><div class="r" id="nf"><button type="button" data-f="mese" aria-pressed="true">Spesa mensile</button><button type="button" data-f="anno" aria-pressed="false">Spesa annuale</button><button type="button" data-f="una" aria-pressed="false">Una volta sola</button></div><p class="soft" id="nh" hidden style="color:var(--ink)">Finisce in «Spese spot» con questo nome, senza creare una nuova categoria.</p></div>
 <div class="two"><label>Nota<input id="nota" autocomplete="off" placeholder="facoltativa"></label><label>Data<input id="data" type="date"></label></div>
 <p id="err" role="alert" hidden></p>
 <div class="r"><button class="go" id="salva" type="submit">Salva la spesa</button><button type="button" id="del" hidden>Elimina</button><button type="button" id="ann" hidden>Annulla</button></div></form></header>
@@ -79,7 +79,7 @@ function disegna() {
   if (!C || !S) return;
   const uso = {}; S.forEach(x => uso[x.cat] = (uso[x.cat] || 0) + 1);
   $('cats').innerHTML = [...C].sort((a, b) => (uso[b.id] || 0) - (uso[a.id] || 0) || a.ord - b.ord).map(c => `<button type="button" data-c="${h(c.id)}" aria-pressed="${cat === c.id}">${h(c.nome)}</button>`).join('') + `<button type="button" data-c="+" aria-pressed="${cat === '+'}">+ Nuova</button>`;
-  $('nuova').hidden = cat !== '+'; for (const b of $('nf').children) b.setAttribute('aria-pressed', b.dataset.f === freq);
+  $('nuova').hidden = cat !== '+'; for (const b of $('nf').children) b.setAttribute('aria-pressed', b.dataset.f === freq); $('nl').textContent = freq === 'una' ? 'Che spesa è?' : 'Nome della categoria'; $('nh').hidden = freq !== 'una';
   $('tit').textContent = mod ? 'Modifica la spesa' : 'Quanto hai speso?'; $('salva').textContent = mod ? 'Salva la modifica' : 'Salva la spesa'; $('del').hidden = $('ann').hidden = !mod;
   const da = S.filter(x => !x.esp);
   $('itx').textContent = da.length ? `${quante(da.length)}, ${eu(tot(da))}` : S.length ? 'Tutte le spese sono già trasferite.' : 'Le spese che registri compariranno qui.';
@@ -89,17 +89,19 @@ function disegna() {
   $('lista').innerHTML = l.map(x => `<li><button data-s="${h(x.id)}"><b>${h(x.nota || nome(x))}</b><b>${eu(x.importo)}</b><span class="soft">${+x.data.slice(8)} ${MESI[x.data.slice(5, 7) - 1]}${x.nota ? ' · ' + h(nome(x)) : ''}</span><span class="soft">${x.esp ? 'trasferita' : ''}</span></button>`).join('') || '<li class="soft" style="padding:12px 0">Nessuna spesa in questo mese.</li>';
 }
 const nome = x => (C.find(c => c.id === x.cat) || {}).nome || x.catNome || 'Senza categoria';
-function vuota() { mod = null; cat = ''; toccata = false; for (const i of ['imp', 'nota', 'ncat']) $(i).value = ''; $('data').value = oggi(); $('err').hidden = true; }
+function vuota() { mod = null; cat = ''; freq = 'mese'; toccata = false; for (const i of ['imp', 'nota', 'ncat']) $(i).value = ''; $('data').value = oggi(); $('err').hidden = true; }
 const errore = (t, i) => { $('err').textContent = t; $('err').hidden = false; if (i) $(i).focus(); };
 
 $('f').addEventListener('submit', e => {
   e.preventDefault(); if (!db || !S || !C) return errore('I dati non sono ancora caricati: attendi un momento.');
   const n = num($('imp').value), d = toccata || mod ? $('data').value : oggi(); if (!n) return errore('Scrivi quanto hai speso, per esempio 12,50.', 'imp');
   if (!cat) return errore('Scegli una categoria.'); if (!/^20\d\d-\d\d-\d\d$/.test(d)) return errore('Scegli la data.', 'data');
-  const ops = []; let c = C.find(x => x.id === cat);
-  if (cat === '+') { const t = $('ncat').value.trim(); if (!t) return errore('Scrivi il nome della categoria.', 'ncat'); c = C.find(x => x.nome.toLowerCase() === t.toLowerCase()); if (!c) { c = { id: uid('n'), nome: t, freq, ord: Date.now() }; ops.push(['categorie', c.id, c]); } }
+  const ops = []; let c = C.find(x => x.id === cat), nota = $('nota').value.trim();
+  if (cat === '+') { const t = $('ncat').value.trim(); if (!t) return errore(freq === 'una' ? 'Scrivi che spesa è, per esempio Gomme auto.' : 'Scrivi il nome della categoria.', 'ncat');
+    if (freq === 'una') { nota = nota ? t + ', ' + nota : t; c = C.find(x => x.id === 'spot'); if (!c) { c = { id: 'spot', nome: 'Spese spot', freq: 'anno', ord: 90 }; ops.push(['categorie', 'spot', c]); } }
+    else c = C.find(x => x.nome.toLowerCase() === t.toLowerCase()); if (!c) { c = { id: uid('n'), nome: t, freq, ord: Date.now() }; ops.push(['categorie', c.id, c]); } }
   const old = mod && S.find(x => x.id === mod), id = mod || uid('t'); c ??= { id: cat, nome: old?.catNome, freq: old?.freq };
-  ops.push(['spese', id, { ord: Date.now(), ...old, data: d, importo: n, cat: c.id, catNome: c.nome || '', freq: c.freq || 'mese', nota: $('nota').value.trim(), mod: Date.now(), esp: null }]);
+  ops.push(['spese', id, { ord: Date.now(), ...old, data: d, importo: n, cat: c.id, catNome: c.nome || '', freq: c.freq || 'mese', nota, mod: Date.now(), esp: null }]);
   mese = d.slice(0, 7); copiate = null; vuota(); scrivi(ops, `${eu(n)} in «${c.nome}» salvati`, true); document.activeElement.blur(); scrollTo({ top: 0 });
 });
 $('data').addEventListener('input', () => toccata = true);
